@@ -8,6 +8,8 @@ require "fileutils"
 # explicitly rather than relying on another spec file having loaded it.
 require "active_support/core_ext/object/try"
 require "flavour_saver"
+# ForbiddenMethodException is defined here, and flavour_saver only autoloads it.
+require "flavour_saver/runtime"
 
 # These specs previously drove Tilt.new(template_string), which treats its
 # argument as a *filename*. It raised "No template engine registered for

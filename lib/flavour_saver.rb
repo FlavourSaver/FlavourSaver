@@ -6,6 +6,7 @@ module FlavourSaver
   autoload :Lexer, "flavour_saver/lexer"
   autoload :Parser, "flavour_saver/parser"
   autoload :Runtime, "flavour_saver/runtime"
+  autoload :Dispatch, "flavour_saver/dispatch"
   autoload :Helpers, "flavour_saver/helpers"
   autoload :Partial, "flavour_saver/partial"
   autoload :RailsPartial, "flavour_saver/rails_partial"
@@ -55,6 +56,16 @@ module FlavourSaver
 
   def reset_helpers
     Helpers.reset_helpers
+  end
+
+  # Lets templates call more methods on a core type, such as String or Array.
+  # See FlavourSaver::Dispatch for the methods allowed by default.
+  def allow_methods(klass, *names)
+    Dispatch.allow_methods(klass, *names)
+  end
+
+  def reset_allowed_methods
+    Dispatch.reset_allowed_methods
   end
 
   def register_partial(name, content = nil, &block)
