@@ -367,6 +367,19 @@ instead any argument passed to the partial is evaluated and passed to the partia
 render :partial => 'my_partial', :object => my_context
 ```
 
+## Security
+
+A template can only call registered helpers and the public methods of its context. Methods every object inherits, like `send`, `instance_eval` or `class`, raise `FlavourSaver::ForbiddenMethodException`. Private methods like `system` and `eval` can't be reached at all.
+
+The same check applies to every object a template reaches, not only the context:
+
+- **Core values** (strings, numbers, arrays, hashes, times) answer to a [fixed list of methods](lib/flavour_saver/dispatch.rb) that return plain data. Add to it with `FS.allow_methods(String, :center)`.
+- **Classes, modules, `ENV`, procs, files** and similar objects can't be called at all. Expose what you need through a helper.
+- **Your own objects** answer to all the public methods they define, with any arguments the template passes.
+
+> [!WARNING]
+> That last rule is transitive. If the context returns an Active Record model, a template can call `destroy` on it; if it returns a relation, a template can reach the model class through it, including methods that run raw SQL. The same goes for any object that forwards calls with `method_missing`: FlavourSaver can't see what is behind it. When template authors aren't trusted, pass presenters or Structs that expose only what a template should read, and return plain values from them.
+
 ## Contributing
 
 1. Fork it

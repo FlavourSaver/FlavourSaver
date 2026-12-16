@@ -123,6 +123,8 @@ module FlavourSaver
         depth = call.depth
         (2..depth).inject(parent) { |p| p.parent }.evaluate_call(call.to_callnode,&block)
       when LiteralCallNode
+        source = Helpers::Decorator.source_of(context)
+        Dispatch.check!(source, :[]) if source
         result = context.send(:[], call.name)
         result = result.call(*call.arguments.map { |a| evaluate_argument(a) },&block) if result.respond_to? :call
         result
@@ -135,6 +137,7 @@ module FlavourSaver
         if call.parent.is_a? BlockExpressionNode and !context.respond_to? call.name
           raise UnknownHelperException, "Template context doesn't respond to method #{call.name.inspect}."
         end
+        check_forwarded_call!(context, call.name)
         context.public_send(call.name, *call.arguments.map { |a| evaluate_argument(a) }, &block)
       end
     end
@@ -173,6 +176,7 @@ module FlavourSaver
         # If the result is collectiony then act as an implicit
         # "each"
         if result && result.respond_to?(:each)
+          Dispatch.check_iterable!(result)
           if result.respond_to?(:size) && (result.size > 0)
             r = []
             # Not using #each_with_index because the object might
@@ -243,6 +247,15 @@ module FlavourSaver
 
     private
 
+    # A name the decorator doesn't publicly define is about to be forwarded to
+    # the object it wraps, so that object has to allow it.
+    def check_forwarded_call!(context, name)
+      return if context.singleton_class.public_method_defined?(name)
+
+      source = Helpers::Decorator.source_of(context)
+      Dispatch.check!(source, name) if source.respond_to?(name)
+    end
+
     # True unless +name+ resolves to something the application deliberately
     # made available to templates.
     #
@@ -259,6 +272,9 @@ module FlavourSaver
     # own helpers, which Defaults owns. Everything else defined on the
     # decorator is either Object's ambient surface or the decorator's internal
     # plumbing, and neither is template surface.
+    #
+    # This judges the decorator only. Calls the decorator forwards to the
+    # object it wraps are judged separately, by Dispatch.check!.
     #
     # A name the decorator doesn't define at all raises NameError here, which
     # means it will be delegated to the context object by method_missing --
