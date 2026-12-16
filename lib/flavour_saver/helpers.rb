@@ -8,6 +8,7 @@ module FlavourSaver
       end
 
       def each(collection)
+        Dispatch.check_iterable!(collection)
         r = []
         count = 0
         collection.each do |element|
@@ -69,6 +70,12 @@ module FlavourSaver
         extend(mixin)
       end
 
+      # The wrapped object. Not an instance method, which a helper or local of
+      # the same name could replace.
+      def self.source_of(decorator)
+        decorator.instance_variable_get(:@source)
+      end
+
       def array?
         !!@source.is_a?(Array)
       end
@@ -107,6 +114,12 @@ module FlavourSaver
         # overreports respond_to? -- a proxy or delegator answering true to
         # everything -- and arbitrary command execution. Reverting it to send
         # reopens {{system "..."}} on such a context; verified, not theorised.
+        #
+        # public_send alone isn't enough. system is private on most objects but
+        # public on Kernel itself, and a template can choose which object it calls.
+        # So Runtime#evaluate_call also runs Dispatch.check! before a template's call
+        # gets here. The check isn't in this method because helpers also come through
+        # here, and they are trusted.
         @source.public_send(name, *args, &b) if @source.respond_to? name
       end
     end

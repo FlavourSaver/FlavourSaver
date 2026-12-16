@@ -15,6 +15,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Dropped support for Ruby 3.1
 
+## 5.0.1
+
+### Security
+
+* Fixed arbitrary code execution from untrusted templates in applications that
+  load ActiveSupport ([GHSA-xj2f-r7rp-rcgh](https://github.com/FlavourSaver/FlavourSaver/security/advisories/GHSA-xj2f-r7rp-rcgh)).
+  The check added in 4.0.1 was incomplete: it could be bypassed by a template
+  that first changed its context to another object. Method calls are now checked
+  against the object that receives them, not only against the template context.
+  Anyone rendering templates from untrusted sources should upgrade.
+
+### Added
+
+* `FlavourSaver.allow_methods`, to let templates call more methods on a core
+  type: `FlavourSaver.allow_methods(String, :center)`.
+
+### Changed
+
+This is a patch release despite the potentially breaking changes below, so that
+everyone on 4.x and 5.x receives the security fix.
+
+* **Potentially breaking:** templates can only call a fixed list of methods on
+  core values such as strings, numbers, arrays, hashes and times, including
+  ActiveSupport's `SafeBuffer` and `HashWithIndifferentAccess`. Any other
+  method raises `FlavourSaver::ForbiddenMethodException`. The list is in
+  `lib/flavour_saver/dispatch.rb`; extend it with `FlavourSaver.allow_methods`.
+* **Potentially breaking:** templates can't call methods on classes, modules,
+  `ENV`, procs, files, pathnames and similar objects, or iterate over them. Expose what you need
+  through a helper or a method on your context.
+
 ## 5.0.0
 
 ### Removed
@@ -71,6 +101,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that happened at fewer than 100 levels. A template that nests blocks and
   subexpressions more than 32 levels deep (`FlavourSaver::Parser::MAX_DEPTH`)
   now raises `FlavourSaver::Parser::NotInLanguage`.
+
+## 4.0.3
+
+### Security
+
+* Backported the fix for
+  [GHSA-xj2f-r7rp-rcgh](https://github.com/FlavourSaver/FlavourSaver/security/advisories/GHSA-xj2f-r7rp-rcgh)
+  from 5.0.1, including `FlavourSaver.allow_methods` and the potentially
+  breaking changes listed there.
 
 ## 4.0.2
 
